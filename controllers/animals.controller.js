@@ -5,14 +5,36 @@ let animals = [
     { id: 3, name: "Кеша", species: "parrot", description: "Умеет говорить 'Привет'" }
 ];
 
+// --- Индексы ---
+//
+// `id` — используется для поиска по конкретному ID (getAnimalById, DELETE /:id).
+// Без индекса: Array.find() — O(n).
+// С индексом (Map): прямой доступ — O(1).
+const idIndex = new Map(animals.map(a => [a.id, a]));
+
+// `species` — используется для фильтрации (?species=cat) в getAllAnimals.
+// Без индекса: Array.filter() — O(n) на каждый запрос.
+// С индексом (Map<species, animal[]>): доступ к готовой группе — O(1).
+const speciesIndex = new Map();
+animals.forEach(a => {
+    if (!speciesIndex.has(a.species)) speciesIndex.set(a.species, []);
+    speciesIndex.get(a.species).push(a);
+});
+
+// `name` — индекс НЕ нужен: поле не участвует ни в фильтрации, ни в сортировке,
+// ни в соединении данных; используется только для отображения.
+//
+// `description` — индекс НЕ нужен: по аналогии с name — используется только
+// для вывода на карточке и не является критерием поиска.
+
 // Получить всех животных (с поддержкой фильтрации через req.query)
 exports.getAllAnimals = (req, res) => {
     // Работа с query-параметрами (например: /api/animals?species=cat)
     const { species } = req.query;
     
     if (species) {
-        const filtered = animals.filter(a => a.species === species);
-        return res.json(filtered);
+        // O(1) благодаря speciesIndex вместо O(n) при Array.filter()
+        return res.json(speciesIndex.get(species) || []);
     }
     
     res.json(animals);
@@ -21,7 +43,8 @@ exports.getAllAnimals = (req, res) => {
 // Получить одно животное по ID (работа с req.params)
 exports.getAnimalById = (req, res) => {
     const id = parseInt(req.params.id);
-    const animal = animals.find(a => a.id === id);
+    // O(1) благодаря idIndex вместо O(n) при Array.find()
+    const animal = idIndex.get(id);
 
     if (!animal) {
         return res.status(404).json({ message: "Животное не найдено" });
@@ -46,5 +69,11 @@ exports.createAnimal = (req, res) => {
     };
 
     animals.push(newAnimal);
+
+    // Синхронизация индексов при добавлении нового элемента
+    idIndex.set(newAnimal.id, newAnimal);
+    if (!speciesIndex.has(newAnimal.species)) speciesIndex.set(newAnimal.species, []);
+    speciesIndex.get(newAnimal.species).push(newAnimal);
+
     res.status(201).json(newAnimal);
 };
