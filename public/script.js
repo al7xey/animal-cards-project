@@ -9,13 +9,19 @@ async function loadAnimals() {
     container.innerHTML = '';
     animals.forEach(animal => {
         const card = document.createElement('div');
-        // Добавляем класс вида для стилизации
-        card.className = `card species-${animal.species.toLowerCase()}`; 
-        
-        card.innerHTML = `
-            <h3>${animal.name} <small>${animal.species}</small></h3>
-            <p>${animal.description}</p>
-        `;
+        card.className = `card species-${animal.species.toLowerCase()}`;
+
+        const h3 = document.createElement('h3');
+        h3.textContent = animal.name + ' ';
+        const small = document.createElement('small');
+        small.textContent = animal.species;
+        h3.appendChild(small);
+
+        const p = document.createElement('p');
+        p.textContent = animal.description;
+
+        card.appendChild(h3);
+        card.appendChild(p);
         container.appendChild(card);
     });
 }
