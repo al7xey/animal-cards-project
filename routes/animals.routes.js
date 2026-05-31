@@ -11,4 +11,7 @@ router.get('/:id', controller.getAnimalById);
 // POST /api/animals (создание)
 router.post('/', controller.createAnimal);
 
+// DELETE /api/animals/:id (удаление)
+router.delete('/:id', controller.deleteAnimal);
+
 module.exports = router;

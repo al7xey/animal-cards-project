@@ -20,7 +20,12 @@ exports.getAllAnimals = (req, res) => {
 
 // Получить одно животное по ID (работа с req.params)
 exports.getAnimalById = (req, res) => {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
+
+    if (isNaN(id)) {
+        return res.status(400).json({ message: "ID должен быть числом" });
+    }
+
     const animal = animals.find(a => a.id === id);
 
     if (!animal) {
@@ -34,12 +39,22 @@ exports.getAnimalById = (req, res) => {
 exports.createAnimal = (req, res) => {
     const { name, species, description } = req.body;
 
-    if (!name || !species) {
-        return res.status(400).json({ message: "Поля 'name' и 'species' обязательны" });
+    if (!name || typeof name !== 'string' || !name.trim()) {
+        return res.status(400).json({ message: "Поле 'name' обязательно и должно быть непустой строкой" });
     }
 
+    if (!species || typeof species !== 'string' || !species.trim()) {
+        return res.status(400).json({ message: "Поле 'species' обязательно и должно быть непустой строкой" });
+    }
+
+    if (description !== undefined && typeof description !== 'string') {
+        return res.status(400).json({ message: "Поле 'description' должно быть строкой" });
+    }
+
+    const maxId = animals.length > 0 ? Math.max(...animals.map(a => a.id)) : 0;
+
     const newAnimal = {
-        id: animals.length + 1,
+        id: maxId + 1,
         name,
         species,
         description: description || "Описание отсутствует"
@@ -47,4 +62,22 @@ exports.createAnimal = (req, res) => {
 
     animals.push(newAnimal);
     res.status(201).json(newAnimal);
+};
+
+// Удалить животное по ID
+exports.deleteAnimal = (req, res) => {
+    const id = parseInt(req.params.id, 10);
+
+    if (isNaN(id)) {
+        return res.status(400).json({ message: "ID должен быть числом" });
+    }
+
+    const index = animals.findIndex(a => a.id === id);
+
+    if (index === -1) {
+        return res.status(404).json({ message: "Животное не найдено" });
+    }
+
+    animals.splice(index, 1);
+    res.status(204).send();
 };
